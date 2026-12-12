@@ -1,0 +1,78 @@
+[
+  {
+    "year": 1000,
+    "label": "The world around the year 1000",
+    "polities": [
+      { "name": "Holy Roman Empire", "capital": "Rome (nominal)", "summary": "Loose federation of German and Italian princes under the emperor.", "center": [50.5, 10.5], "radiusKm": 700, "color": "#a8482c" },
+      { "name": "Byzantine Empire", "capital": "Constantinople", "summary": "The eastern Roman state, the richest power in the Mediterranean.", "center": [40.5, 29], "radiusKm": 800, "color": "#2f6f74" },
+      { "name": "Kievan Rus", "capital": "Kyiv", "summary": "Slavic federation of principalities along the Dnieper trade routes.", "center": [52, 33], "radiusKm": 800, "color": "#7a5b9e" },
+      { "name": "Caliphate of Córdoba", "capital": "Córdoba", "summary": "Andalusi state, a centre of learning and agriculture in Iberia.", "center": [38.5, -4.5], "radiusKm": 600, "color": "#c08a3e" },
+      { "name": "Fatimid Caliphate", "capital": "Cairo", "summary": "Ismaili Shia caliphate controlling North Africa and the Levant.", "center": [30, 31], "radiusKm": 900, "color": "#5c8c4a" },
+      { "name": "Kingdom of France", "capital": "Paris", "summary": "Capetian kingdom, then a small core around the Seine.", "center": [47.5, 2], "radiusKm": 400, "color": "#3f6f9e" },
+      { "name": "Kingdom of England", "capital": "Winchester", "summary": "Post-Viking kingdom consolidating under the House of Wessex.", "center": [52.5, -1.5], "radiusKm": 300, "color": "#a8482c" },
+      { "name": "Kingdom of Poland", "capital": "Gniezno", "summary": "Early Piast state, newly Christian and expanding east.", "center": [52, 19], "radiusKm": 350, "color": "#7a5b9e" },
+      { "name": "Song China", "capital": "Kaifeng", "summary": "Commercial and technological powerhouse of East Asia.", "center": [32, 112], "radiusKm": 1200, "color": "#c08a3e" },
+      { "name": "Srivijaya", "capital": "Palembang", "summary": "Maritime empire controlling the Malacca and Sunda straits.", "center": [-3, 102], "radiusKm": 900, "color": "#2f6f74" },
+      { "name": "Chola dynasty", "capital": "Thanjavur", "summary": "South Indian dynasty with a strong navy and temple economy.", "center": [11, 79], "radiusKm": 600, "color": "#5c8c4a" },
+      { "name": "Kingdom of Ghana", "capital": "Koumbi Saleh", "summary": "Sahelian state enriched by trans-Saharan gold and salt.", "center": [14, -4], "radiusKm": 500, "color": "#3f6f9e" }
+    ]
+  },
+  {
+    "year": 1500,
+    "label": "The world on the eve of the Atlantic empires",
+    "polities": [
+      { "name": "Spanish Empire", "capital": "Madrid", "summary": "Newly unified Spain, opening the Atlantic and the Americas.", "center": [40, -4], "radiusKm": 1000, "color": "#a8482c" },
+      { "name": "Portuguese Empire", "capital": "Lisbon", "summary": "Maritime trading network from Brazil to the Indian Ocean.", "center": [39, -8], "radiusKm": 900, "color": "#5c8c4a" },
+      { "name": "Holy Roman Empire", "capital": "Vienna (imperial court)", "summary": "Fragmented imperial system of German states and Habsburg lands.", "center": [50, 10], "radiusKm": 700, "color": "#7a5b9e" },
+      { "name": "Ottoman Empire", "capital": "Constantinople", "summary": "Covers Anatolia, the Balkans, Egypt and the Levant.", "center": [41, 29], "radiusKm": 1100, "color": "#2f6f74" },
+      { "name": "Kingdom of Poland-Lithuania", "capital": "Kraków", "summary": "Personal union of two states across the east European plain.", "center": [52, 22], "radiusKm": 700, "color": "#3f6f9e" },
+      { "name": "Grand Duchy of Moscow", "capital": "Moscow", "summary": "Rising Russian state, shedding Mongol suzerainty.", "center": [56, 38], "radiusKm": 700, "color": "#c08a3e" },
+      { "name": "Ming China", "capital": "Beijing", "summary": "Bureaucratic empire with the largest economy on earth.", "center": [33, 112], "radiusKm": 1300, "color": "#a8482c" },
+      { "name": "Vijayanagara Empire", "capital": "Vijayanagara", "summary": "South Indian empire at its territorial height.", "center": [15, 77], "radiusKm": 700, "color": "#5c8c4a" },
+      { "name": "Aztec Empire", "capital": "Tenochtitlan", "summary": "Tributary empire of the Mexican basin, two decades before collapse.", "center": [19.4, -99], "radiusKm": 500, "color": "#7a5b9e" },
+      { "name": "Inca Empire", "capital": "Cusco", "summary": "Andean state at its largest, built on roads and labour levies.", "center": [-13, -72], "radiusKm": 900, "color": "#3f6f9e" },
+      { "name": "Mali Empire", "capital": "Niani", "summary": "West African empire of gold, salt and scholarship.", "center": [14, -5], "radiusKm": 700, "color": "#c08a3e" },
+      { "name": "Kingdom of France", "capital": "Paris", "summary": "Consolidating monarchy, ending the Hundred Years' War.", "center": [47, 2], "radiusKm": 450, "color": "#2f6f74" },
+      { "name": "Ethiopian Empire", "capital": "Addis Ababa region", "summary": "Solomonic dynasty, Christian state in the Horn of Africa.", "center": [9, 39], "radiusKm": 600, "color": "#5c8c4a" }
+    ]
+  },
+  {
+    "year": 1815,
+    "label": "The world after Vienna",
+    "polities": [
+      { "name": "United Kingdom", "capital": "London", "summary": "Industrialising naval power at the centre of a global empire.", "center": [54, -2], "radiusKm": 400, "color": "#a8482c" },
+      { "name": "Kingdom of France", "capital": "Paris", "summary": "Restored monarchy after Napoleon, within pre-revolutionary borders.", "center": [47, 2], "radiusKm": 450, "color": "#3f6f9e" },
+      { "name": "Russian Empire", "capital": "Saint Petersburg", "summary": "Largest contiguous empire, from Poland to the Pacific.", "center": [56, 40], "radiusKm": 1500, "color": "#5c8c4a" },
+      { "name": "Austrian Empire", "capital": "Vienna", "summary": "Habsburg state rebuilt as the anchor of the German Confederation.", "center": [47, 14], "radiusKm": 600, "color": "#c08a3e" },
+      { "name": "Kingdom of Prussia", "capital": "Berlin", "summary": "Rising German power with the Rhineland and Polish lands.", "center": [52.5, 13.5], "radiusKm": 500, "color": "#7a5b9e" },
+      { "name": "Ottoman Empire", "capital": "Constantinople", "summary": "Balkan, Anatolian and Arab provinces under reform pressure.", "center": [39, 32], "radiusKm": 1100, "color": "#2f6f74" },
+      { "name": "Spain", "capital": "Madrid", "summary": "Lost its American mainland empire in the preceding decade.", "center": [40, -4], "radiusKm": 450, "color": "#a8482c" },
+      { "name": "United States", "capital": "Washington", "summary": "Expanding federal republic across the continent.", "center": [39, -98], "radiusKm": 1300, "color": "#3f6f9e" },
+      { "name": "Qing China", "capital": "Beijing", "summary": "Late imperial China, the largest economy still, under strain.", "center": [33, 110], "radiusKm": 1300, "color": "#5c8c4a" },
+      { "name": "Japan", "capital": "Edo", "summary": "Tokugawa shogunate, closed to most foreign trade.", "center": [36, 138], "radiusKm": 350, "color": "#7a5b9e" },
+      { "name": "British India", "capital": "Calcutta", "summary": "Company rule expanding across the subcontinent.", "center": [22, 79], "radiusKm": 900, "color": "#c08a3e" },
+      { "name": "Brazil", "capital": "Rio de Janeiro", "summary": "Raised to a kingdom, then empire, after the Portuguese court moved.", "center": [-12, -50], "radiusKm": 1400, "color": "#2f6f74" },
+      { "name": "Egypt", "capital": "Cairo", "summary": "Ottoman province under Muhammad Ali's autonomous modernising rule.", "center": [27, 30], "radiusKm": 500, "color": "#a8482c" }
+    ]
+  },
+  {
+    "year": 1914,
+    "label": "The world before the Great War",
+    "polities": [
+      { "name": "United Kingdom", "capital": "London", "summary": "Imperial power with the largest navy and a global financial centre.", "center": [54, -2], "radiusKm": 400, "color": "#a8482c" },
+      { "name": "French Third Republic", "capital": "Paris", "summary": "Republican state with a large colonial empire in Africa and Asia.", "center": [47, 2], "radiusKm": 450, "color": "#3f6f9e" },
+      { "name": "German Empire", "capital": "Berlin", "summary": "Industrial power, unified in 1871, rival to Britain at sea.", "center": [52, 12], "radiusKm": 500, "color": "#5c8c4a" },
+      { "name": "Austria-Hungary", "capital": "Vienna", "summary": "Dual monarchy of eleven nationalities, the powder keg of Europe.", "center": [47, 17], "radiusKm": 600, "color": "#c08a3e" },
+      { "name": "Russian Empire", "capital": "Saint Petersburg", "summary": "Autocracy spanning eastern Europe and northern Asia.", "center": [56, 40], "radiusKm": 1500, "color": "#7a5b9e" },
+      { "name": "Ottoman Empire", "capital": "Constantinople", "summary": "Shrinking empire in Anatolia, the Levant and Mesopotamia.", "center": [39, 32], "radiusKm": 1000, "color": "#2f6f74" },
+      { "name": "United States", "capital": "Washington", "summary": "Industrialising power, neutral but already a major creditor.", "center": [39, -98], "radiusKm": 1300, "color": "#a8482c" },
+      { "name": "Republic of China", "capital": "Beijing", "summary": "New republic, three years old, dissolving into warlord rule.", "center": [33, 110], "radiusKm": 1200, "color": "#5c8c4a" },
+      { "name": "Empire of Japan", "capital": "Tokyo", "summary": "Industrialising empire with Korea annexed and claims in China.", "center": [36, 138], "radiusKm": 400, "color": "#3f6f9e" },
+      { "name": "British Raj", "capital": "Delhi", "summary": "Crown rule over the subcontinent, the empire's largest revenue base.", "center": [22, 79], "radiusKm": 900, "color": "#c08a3e" },
+      { "name": "Brazil", "capital": "Rio de Janeiro", "summary": "Coffee republic, the largest economy in South America.", "center": [-12, -50], "radiusKm": 1400, "color": "#7a5b9e" },
+      { "name": "Argentina", "capital": "Buenos Aires", "summary": "Export boom of beef and grain, among the richest states per head.", "center": [-35, -64], "radiusKm": 600, "color": "#2f6f74" },
+      { "name": "Mexico", "capital": "Mexico City", "summary": "In revolution, four years before its constitution.", "center": [23, -102], "radiusKm": 700, "color": "#a8482c" },
+      { "name": "Kingdom of Italy", "capital": "Rome", "summary": "Unified in 1861, with a colonial foothold in Libya.", "center": [42, 12], "radiusKm": 350, "color": "#5c8c4a" }
+    ]
+  }
+]
