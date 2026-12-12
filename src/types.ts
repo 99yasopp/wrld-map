@@ -24,7 +24,7 @@ export type Geometry = { type: string; coordinates: unknown };
 
 export type BorderFeature = {
   type: 'Feature';
-  properties: { iso2: string | null; iso3: string | null; name: string };
+  properties: { iso3: string | null; name: string };
   geometry: Geometry;
 };
 

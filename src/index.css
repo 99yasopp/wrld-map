@@ -17,7 +17,15 @@
   --accent: #cf5a38;
   --rule: #21353e;
   --sand: #c9bd9f;
+  --sand-hi: #e3d6b6;
+  --land-empty: #6f776f;
+  --stroke: #54707a;
+  --marker: #e8b954;
   --tip-bg: #0b171d;
+  --pse-1: #f6d98c;
+  --pse-2: #dfa844;
+  --pse-3: #9a5a18;
+  --pse-line: #ffe2a1;
 }
 
 :root[data-theme='light'] {
@@ -29,7 +37,15 @@
   --accent: #a8482c;
   --rule: #d2cbb9;
   --sand: #bcb39a;
+  --sand-hi: #d6ccb2;
+  --land-empty: #d5d0c1;
+  --stroke: #8b928a;
+  --marker: #a8482c;
   --tip-bg: #f2eee3;
+  --pse-1: #efc266;
+  --pse-2: #c1852f;
+  --pse-3: #7a4212;
+  --pse-line: #7a3f1f;
 }
 
 * {
@@ -213,12 +229,131 @@ button {
   background: var(--sea);
 }
 
-.globe-host {
+.map-host {
   position: absolute;
   inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
 }
 
-.globe-tip {
+.map-host:active {
+  cursor: grabbing;
+}
+
+.map {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.map .grat {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.map .land {
+  stroke: var(--stroke);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+}
+
+.map .land.sel {
+  stroke: var(--sand-hi);
+  stroke-width: 1.4;
+}
+
+.map .land.pse {
+  stroke: var(--pse-line);
+  stroke-width: 1.2;
+}
+
+.map .land.pse.sel {
+  stroke-width: 1.8;
+}
+
+.map g.dim {
+  pointer-events: none;
+}
+
+.map .hist-shape {
+  stroke: rgba(0, 0, 0, 0.25);
+  stroke-width: 0.3;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+}
+
+.map .marker {
+  stroke: var(--panel);
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+}
+
+.map .marker-halo {
+  fill: none;
+  stroke: var(--marker);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.9;
+}
+
+.pse-s1 {
+  stop-color: var(--pse-1);
+}
+
+.pse-s2 {
+  stop-color: var(--pse-2);
+}
+
+.pse-s3 {
+  stop-color: var(--pse-3);
+}
+
+.pse-h1 {
+  stop-color: var(--pse-1);
+  stop-opacity: 0.55;
+}
+
+.pse-h2 {
+  stop-color: var(--pse-1);
+  stop-opacity: 0;
+}
+
+[data-theme='light'] .pse-h1 {
+  stop-opacity: 0.3;
+}
+
+.pse-glow {
+  animation: pse-pulse 3.6s ease-in-out infinite;
+}
+
+[data-motion='off'] .pse-glow {
+  animation: none;
+  opacity: 0.42;
+}
+
+@keyframes pse-pulse {
+  0%,
+  100% {
+    opacity: 0.26;
+  }
+  50% {
+    opacity: 0.58;
+  }
+}
+
+.map-tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
   display: grid;
   gap: 2px;
   max-width: 240px;
@@ -229,18 +364,51 @@ button {
   font-family: var(--font-body);
   font-size: 0.8rem;
   line-height: 1.35;
+  pointer-events: none;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+  will-change: transform;
 }
 
-.globe-tip strong {
+.map-tip[hidden] {
+  display: none;
+}
+
+.map-tip strong {
   font-family: var(--font-display);
   font-size: 0.95rem;
   font-weight: 600;
 }
 
-.globe-tip em {
+.map-tip em {
   color: var(--muted);
   font-style: normal;
   font-size: 0.72rem;
+}
+
+.map-controls {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  z-index: 6;
+  display: grid;
+  gap: 6px;
+}
+
+.map-controls button {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+.map-controls button:hover {
+  color: var(--accent);
 }
 
 .hint {
@@ -249,7 +417,13 @@ button {
   bottom: 26px;
   transform: translateX(-50%);
   margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--panel);
   color: var(--muted);
+  font-size: 0.85rem;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.26);
+  pointer-events: none;
   font-size: 0.85rem;
   pointer-events: none;
   text-align: center;
@@ -616,12 +790,19 @@ dl {
   }
 
   .timeline-head {
-    min-width: 96px;
+    display: none;
   }
 
-  .timeline-head strong {
-    font-size: 0.92rem;
-    white-space: nowrap;
+  .map-controls {
+    left: auto;
+    right: 10px;
+    top: 10px;
+    bottom: auto;
+  }
+
+  .map-controls button {
+    width: 40px;
+    height: 40px;
   }
 }
 

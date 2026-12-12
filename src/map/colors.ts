@@ -1,41 +1,10 @@
 import type { Theme } from '../types';
 
-export type Palette = {
-  sea: string;
-  sand: string;
-  sandHi: string;
-  accent: string;
-  landEmpty: string;
-  stroke: string;
-  atmosphere: string;
-  scaleLow: string;
-  scaleHigh: string;
-};
-
-export function palette(theme: Theme): Palette {
+// Choropleth endpoints per theme. Fills themselves come from CSS variables.
+export function scaleEnds(theme: Theme): { low: string; high: string } {
   return theme === 'light'
-    ? {
-        sea: '#dfe6e2',
-        sand: '#bcb39a',
-        sandHi: '#d6ccb2',
-        accent: '#a8482c',
-        landEmpty: '#d5d0c1',
-        stroke: '#8b928a',
-        atmosphere: '#dfe6e2',
-        scaleLow: '#e4ddc9',
-        scaleHigh: '#8f3d24',
-      }
-    : {
-        sea: '#0e2029',
-        sand: '#c9bd9f',
-        sandHi: '#e3d6b6',
-        accent: '#cf5a38',
-        landEmpty: '#6f776f',
-        stroke: '#54707a',
-        atmosphere: '#3e6b78',
-        scaleLow: '#6d6a58',
-        scaleHigh: '#e07a4e',
-      };
+    ? { low: '#e4ddc9', high: '#8f3d24' }
+    : { low: '#6d6a58', high: '#e07a4e' };
 }
 
 // Historical polities need stable, distinguishable fills that read on both themes.

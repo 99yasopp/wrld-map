@@ -1,5 +1,6 @@
-// Pulls open datasets into src/data. Run: node scripts/fetch-data.mjs
+// Pulls open datasets into src/data and public. Run: node scripts/fetch-data.mjs
 import { writeFile, mkdir } from 'node:fs/promises';
+import { geoArea } from 'd3-geo';
 
 const NE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson';
 const ML = 'https://raw.githubusercontent.com/mledoze/countries/master/dist/countries.json';
@@ -24,9 +25,15 @@ const INDICATORS = {
 
 const HISTORY_YEARS = [1000, 1500, 1815, 1914];
 
+// Three decimals is ~110 m; ring simplification is what actually shrinks the files.
+const DIGITS = 3;
+const BORDER_TOLERANCE = 0.02; // ~2 km, smooth at the closest zoom this interface uses
+const HISTORY_TOLERANCE = 0.05; // ~5 km, the source is schematic anyway
+
 const out = new URL('../src/data/', import.meta.url);
+const pub = new URL('../public/', import.meta.url);
 await mkdir(new URL('generated/', out), { recursive: true });
-await mkdir(new URL('history/', out), { recursive: true });
+await mkdir(new URL('history/', pub), { recursive: true });
 
 const get = async (url) => {
   const res = await fetch(url, { headers: { 'user-agent': 'wrld-map/1.0' } });
@@ -34,15 +41,79 @@ const get = async (url) => {
   return res.json();
 };
 
-// Four decimals is ~11 m: invisible at globe scale, roughly a fifth off the file size.
-const round = (value, digits) => {
-  if (Array.isArray(value)) return value.map((v) => round(v, digits));
-  return typeof value === 'number' ? Number(value.toFixed(digits)) : value;
-};
-const roundGeometry = (geometry, digits) => ({ ...geometry, coordinates: round(geometry.coordinates, digits) });
+/* ---------- geometry slimming ---------- */
 
-// Three.js triangulates by spherical winding: one counter-clockwise exterior ring fills the
-// rest of the globe. The source mixes both, so normalise exteriors clockwise and holes counter-clockwise.
+// Ramer-Douglas-Peucker on a small ring. Closed rings are split at the midpoint,
+// because a closed ring has identical end points and no useful baseline.
+const rdp = (points, tolerance) => {
+  if (points.length < 3) return points;
+  let max = 0;
+  let index = 0;
+  const [x1, y1] = points[0];
+  const [x2, y2] = points[points.length - 1];
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const length = Math.hypot(dx, dy) || 1;
+  for (let i = 1; i < points.length - 1; i++) {
+    const [x, y] = points[i];
+    const distance = Math.abs(dy * x - dx * y + x2 * y1 - y2 * x1) / length;
+    if (distance > max) {
+      max = distance;
+      index = i;
+    }
+  }
+  if (max <= tolerance) return [points[0], points[points.length - 1]];
+  const left = rdp(points.slice(0, index + 1), tolerance);
+  const right = rdp(points.slice(index), tolerance);
+  return left.slice(0, -1).concat(right);
+};
+
+const ringSpan = (ring) => {
+  let minX = 180;
+  let maxX = -180;
+  let minY = 90;
+  let maxY = -90;
+  for (const [x, y] of ring) {
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  }
+  return Math.hypot(maxX - minX, maxY - minY);
+};
+
+const simplifyRing = (ring, tolerance) => {
+  if (ring.length < 5) return ring;
+  // Microstates and islets are the point of the map: keep their survey outline.
+  if (ringSpan(ring) < 0.25) return ring;
+  const closed = ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1];
+  const points = closed ? ring.slice(0, -1) : ring;
+  if (points.length < 4) return ring;
+  const middle = Math.floor(points.length / 2);
+  const head = rdp(points.slice(0, middle + 1), tolerance);
+  const tail = rdp(points.slice(middle).concat([points[0]]), tolerance);
+  let result = head.slice(0, -1).concat(tail);
+  const first = result[0];
+  const last = result[result.length - 1];
+  if (first[0] !== last[0] || first[1] !== last[1]) result = result.concat([first]);
+  return result;
+};
+
+// Quantize and drop repeated points; a ring needs four points to be a polygon.
+const cleanRing = (ring) => {
+  const scale = 10 ** DIGITS;
+  const cleaned = [];
+  for (const [x, y] of ring) {
+    const point = [Math.round(x * scale) / scale, Math.round(y * scale) / scale];
+    const last = cleaned[cleaned.length - 1];
+    if (!last || last[0] !== point[0] || last[1] !== point[1]) cleaned.push(point);
+  }
+  const first = cleaned[0];
+  const last = cleaned[cleaned.length - 1];
+  if (first && last && (first[0] !== last[0] || first[1] !== last[1])) cleaned.push([first[0], first[1]]);
+  return cleaned;
+};
+
 const signedArea = (ring) => {
   let area = 0;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -50,16 +121,20 @@ const signedArea = (ring) => {
   }
   return area / 2;
 };
+
 const orientRing = (ring, clockwise) => {
   const isClockwise = signedArea(ring) < 0;
   return isClockwise === clockwise ? ring : [...ring].reverse();
 };
+
+// d3-geo reads a ring wound the wrong way as the rest of the sphere.
+const enclosesMap = (ring) => geoArea({ type: 'Polygon', coordinates: [ring] }) > 2 * Math.PI;
+
 const orientGeometry = (geometry) => {
+  // d3-geo reads spherical polygons: exterior rings clockwise, holes counterclockwise,
+  // or the path paints the whole map minus the region.
   if (geometry.type === 'Polygon') {
-    return {
-      ...geometry,
-      coordinates: geometry.coordinates.map((ring, i) => orientRing(ring, i === 0)),
-    };
+    return { ...geometry, coordinates: geometry.coordinates.map((ring, i) => orientRing(ring, i === 0)) };
   }
   if (geometry.type === 'MultiPolygon') {
     return {
@@ -70,22 +145,67 @@ const orientGeometry = (geometry) => {
   return geometry;
 };
 
+// Three.js is gone; this normalisation is what makes d3-geo fill the right side.
+const simplifyGeometry = (geometry, tolerance) => {
+  const oriented = orientGeometry(geometry);
+  const polygons = oriented.type === 'MultiPolygon' ? oriented.coordinates : [oriented.coordinates];
+  const simplified = polygons
+    .map((polygon) =>
+      polygon
+        .map((ring, i) => {
+          const slim = cleanRing(simplifyRing(ring, tolerance));
+          if (i > 0) return slim;
+          // RDP can flatten a thin sliver to a line. d3-geo then reads it as the
+          // complement and floods the map, so fall back to the survey ring or drop it.
+          if (!enclosesMap(slim)) return slim;
+          const tidy = cleanRing(ring);
+          return !enclosesMap(tidy) ? tidy : [];
+        })
+        .filter((ring) => ring.length >= 4),
+    )
+    .filter((polygon) => polygon.length > 0 && polygon[0].length >= 4);
+  return oriented.type === 'MultiPolygon'
+    ? { type: 'MultiPolygon', coordinates: simplified }
+    : { type: 'Polygon', coordinates: simplified[0] ?? [] };
+};
+
+const lngSpan = (geometry) => {
+  let min = 180;
+  let max = -180;
+  const walk = (coords) => {
+    if (!Array.isArray(coords)) return;
+    if (typeof coords[0] === 'number') {
+      min = Math.min(min, coords[0]);
+      max = Math.max(max, coords[0]);
+      return;
+    }
+    for (const c of coords) walk(c);
+  };
+  walk(geometry.coordinates);
+  return max - min;
+};
+
+/* ---------- borders ---------- */
+
 console.log('natural earth 50m');
 const ne = await get(NE);
 const borders = {
   type: 'FeatureCollection',
-  features: ne.features.map((f) => {
-    const p = f.properties;
-    const iso2 = p.ISO_A2 && p.ISO_A2 !== '-99' ? p.ISO_A2 : null;
-    return {
-      type: 'Feature',
-      properties: { iso2, iso3: ALIAS[p.ADM0_A3] ?? p.ADM0_A3 ?? p.ISO_A3, name: p.NAME || p.ADMIN },
-      geometry: orientGeometry(roundGeometry(f.geometry, 4)),
-    };
-  }),
+  features: ne.features
+    .map((f) => {
+      const p = f.properties;
+      return {
+        type: 'Feature',
+        properties: { iso3: ALIAS[p.ADM0_A3] ?? p.ADM0_A3 ?? p.ISO_A3, name: p.NAME || p.ADMIN },
+        geometry: simplifyGeometry(f.geometry, BORDER_TOLERANCE),
+      };
+    })
+    .filter((f) => f.geometry.coordinates.length > 0),
 };
-await writeFile(new URL('borders-50m.geo.json', out), JSON.stringify(borders));
+await writeFile(new URL('borders.json', pub), JSON.stringify(borders));
 console.log(`  ${borders.features.length} features`);
+
+/* ---------- countries ---------- */
 
 console.log('countries');
 const ml = await get(ML);
@@ -111,10 +231,12 @@ const countries = ml.map((c) => ({
 await writeFile(new URL('countries.json', out), JSON.stringify(countries.sort((a, b) => a.name.localeCompare(b.name))));
 console.log(`  ${countries.length} countries, ${countries.filter((c) => !c.display).length} hidden`);
 
-// Self-check: every border feature should join a country record, or the globe draws a stray shape.
+// Self-check: every border feature should join a country record, or the map draws a stray shape.
 const known = new Set(countries.map((c) => c.iso3));
 const orphans = [...new Set(borders.features.map((f) => f.properties.iso3).filter((i) => !known.has(i)))];
 if (orphans.length) console.warn(`  borders without a country record: ${orphans.join(', ')}`);
+
+/* ---------- world bank ---------- */
 
 console.log('world bank');
 const wb = {};
@@ -129,36 +251,25 @@ for (const [key, id] of Object.entries(INDICATORS)) {
 }
 await writeFile(new URL('generated/worldbank.json', out), JSON.stringify(wb));
 
+/* ---------- historical borders ---------- */
+
 // Historical borders: aourednik/historical-basemaps, GPL-3.0. See LICENSE-history.txt.
 console.log('historical borders');
-const lngSpan = (geometry) => {
-  let min = 180;
-  let max = -180;
-  const walk = (coords) => {
-    if (!Array.isArray(coords)) return;
-    if (typeof coords[0] === 'number') {
-      min = Math.min(min, coords[0]);
-      max = Math.max(max, coords[0]);
-      return;
-    }
-    for (const c of coords) walk(c);
-  };
-  walk(geometry.coordinates);
-  return max - min;
-};
 for (const year of HISTORY_YEARS) {
   const json = await get(`${HIST}${year}.geojson`);
   // Rings that wrap the whole globe are triangulated as their complement and flood the map.
   const usable = json.features.filter((f) => lngSpan(f.geometry) <= 350);
-  const features = usable.map((f) => ({
-    type: 'Feature',
-    properties: {
-      name: (f.properties.NAME ?? '').trim(),
-      subject: (f.properties.SUBJECTO ?? '').trim() || null,
-    },
-    geometry: orientGeometry(roundGeometry(f.geometry, 3)),
-  }));
-  await writeFile(new URL(`history/${year}.geo.json`, out), JSON.stringify({ type: 'FeatureCollection', features }));
+  const features = usable
+    .map((f) => ({
+      type: 'Feature',
+      properties: {
+        name: (f.properties.NAME ?? '').trim(),
+        subject: (f.properties.SUBJECTO ?? '').trim() || null,
+      },
+      geometry: simplifyGeometry(f.geometry, HISTORY_TOLERANCE),
+    }))
+    .filter((f) => f.geometry.coordinates.length > 0);
+  await writeFile(new URL(`history/${year}.json`, pub), JSON.stringify({ type: 'FeatureCollection', features }));
   console.log(
     `  ${year}: ${features.length} features, ${new Set(features.map((f) => f.properties.name).filter(Boolean)).size} named, ${json.features.length - usable.length} wrapped dropped`,
   );

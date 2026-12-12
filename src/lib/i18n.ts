@@ -2,7 +2,7 @@ import type { Lang } from '../types';
 
 const en = {
   title: 'Wrld/Map',
-  subtitle: 'A world you can turn',
+  subtitle: 'A world you can read',
   search: 'Search a country',
   searchHint: 'Type a name, capital or code',
   noResults: 'Nothing matches',
@@ -54,18 +54,22 @@ const en = {
     'Hand-traced historical extents, not a border survey. Accuracy varies by region and century; verify before citing.',
   backToNow: 'Back to the present',
   historyIntro: 'Choose a year to see the world as a set of powers.',
-  pickCountry: 'Choose a country on the globe, or search.',
+  pickCountry: 'Choose a country on the map, or search.',
   dataNote: 'Figures are the latest available from the World Bank and may lag by a year or two.',
   notAvailable: 'Not available',
   filterPolities: 'Filter polities',
   polities: 'polities',
-  loading: 'Loading borders…',
+  loading: 'Loading map…',
+  loadError: 'Could not load the map data.',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  resetView: 'Reset view',
   noPolities: 'Nothing matches',
 };
 
 const fr: typeof en = {
   title: 'Wrld/Map',
-  subtitle: 'Un monde que l’on tourne',
+  subtitle: 'Un monde à lire',
   search: 'Chercher un pays',
   searchHint: 'Nom, capitale ou code',
   noResults: 'Aucun résultat',
@@ -117,12 +121,16 @@ const fr: typeof en = {
     'Étendues historiques tracées à la main, pas un relevé de frontières. La précision varie selon la région et le siècle ; à vérifier avant citation.',
   backToNow: 'Retour au présent',
   historyIntro: 'Choisissez une année pour voir le monde en puissances.',
-  pickCountry: 'Choisissez un pays sur le globe ou cherchez-le.',
+  pickCountry: 'Choisissez un pays sur la carte ou cherchez-le.',
   dataNote: 'Chiffres les plus récents de la Banque mondiale, parfois décalés d’un an ou deux.',
   notAvailable: 'Non disponible',
   filterPolities: 'Filtrer les puissances',
   polities: 'puissances',
-  loading: 'Chargement des frontières…',
+  loading: 'Chargement de la carte…',
+  loadError: 'Impossible de charger les données de la carte.',
+  zoomIn: 'Zoom avant',
+  zoomOut: 'Zoom arrière',
+  resetView: 'Vue du monde',
   noPolities: 'Aucun résultat',
 };
 

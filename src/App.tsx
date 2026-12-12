@@ -1,20 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
-import WorldGlobe from './globe/Globe';
+import WorldMap from './map/Map';
 import CountryPanel from './panel/CountryPanel';
 import SnapshotPanel from './history/SnapshotPanel';
 import Timeline from './history/Timeline';
 import Search from './search/Search';
 import SettingsPanel from './settings/Settings';
-import { findCountry, markers, visibleBorders, visibleCountries } from './lib/data';
+import { findCountry, markerCountries, visibleBorders, visibleCountries } from './lib/data';
 import { HISTORY_YEARS, loadHistory } from './lib/history';
 import { parseUrl, writeUrl } from './lib/url';
 import { strings } from './lib/i18n';
-import type { HistoryFeature, Settings } from './types';
+import type { BorderFeature, HistoryFeature, Settings } from './types';
 
 export default function App() {
   const initial = useMemo(() => parseUrl(window.location.search), []);
   const [iso3, setIso3] = useState<string | null>(initial.country);
   const [year, setYear] = useState<number | null>(initial.year);
+  const [features, setFeatures] = useState<BorderFeature[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const [historyFeatures, setHistoryFeatures] = useState<HistoryFeature[] | null>(null);
   const [selectedPolity, setSelectedPolity] = useState<string | null>(null);
   const [settings, setSettings] = useState<Settings>(initial.settings);
@@ -23,6 +25,8 @@ export default function App() {
   const t = strings(settings.lang);
   const country = findCountry(iso3);
   const meta = year ? (HISTORY_YEARS.find((s) => s.year === year) ?? null) : null;
+  const borders = useMemo(() => (features ? visibleBorders(features) : null), [features]);
+  const markers = useMemo(() => (features ? markerCountries(features) : []), [features]);
 
   useEffect(() => {
     writeUrl(iso3, year, settings);
@@ -30,17 +34,40 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
+    document.documentElement.dataset.motion = settings.motion ? 'on' : 'off';
     document.documentElement.lang = settings.lang;
-  }, [settings.theme, settings.lang]);
+  }, [settings.theme, settings.motion, settings.lang]);
+
+  useEffect(() => {
+    let alive = true;
+    fetch(`${import.meta.env.BASE_URL}borders.json`)
+      .then((res) => {
+        if (!res.ok) throw new Error(String(res.status));
+        return res.json();
+      })
+      .then((data: { features: BorderFeature[] }) => {
+        if (alive) setFeatures(data.features);
+      })
+      .catch(() => {
+        if (alive) setLoadError(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     setHistoryFeatures(null);
     setSelectedPolity(null);
     if (!year) return;
-    loadHistory(year).then((features) => {
-      if (!cancelled) setHistoryFeatures(features);
-    });
+    loadHistory(year)
+      .then((next) => {
+        if (!cancelled) setHistoryFeatures(next);
+      })
+      .catch(() => {
+        if (!cancelled) setHistoryFeatures([]);
+      });
     return () => {
       cancelled = true;
     };
@@ -86,8 +113,8 @@ export default function App() {
       </header>
 
       <main className="stage">
-        <WorldGlobe
-          features={visibleBorders}
+        <WorldMap
+          features={borders}
           markers={markers}
           countries={visibleCountries}
           focus={country}
@@ -121,7 +148,9 @@ export default function App() {
             onPick={(next) => setIso3(next)}
           />
         ) : (
-          <p className="hint">{year ? t.historyIntro : t.pickCountry}</p>
+          <p className="hint">
+            {loadError ? t.loadError : features === null ? t.loading : year ? t.historyIntro : t.pickCountry}
+          </p>
         )}
 
         {settingsOpen && (

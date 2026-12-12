@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { HistoryFeature, HistoryYear, Settings } from '../types';
 import { polityIndex } from '../lib/history';
 import { strings } from '../lib/i18n';
-import { polityColor } from '../globe/colors';
+import { polityColor } from '../map/colors';
 
 type Props = {
   meta: HistoryYear;
