@@ -1,5 +1,7 @@
 # Wrld/Map
 
+**Live: https://99yasopp.github.io/wrld-map/**
+
 A 3D globe you can turn, click and search. Pick a country for its facts, World Bank
 figures and neighbours, or step back to 1000, 1500, 1815 and 1914 and see the world
 as real historical polygons rather than modern borders.
