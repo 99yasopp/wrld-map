@@ -38,6 +38,19 @@ export function palette(theme: Theme): Palette {
       };
 }
 
+// Historical polities need stable, distinguishable fills that read on both themes.
+const HISTORY_COLORS: Record<Theme, string[]> = {
+  sea: ['#c1865a', '#7fa8a0', '#b7a06d', '#9384b5', '#c07a74', '#7d9c78', '#b38a5e', '#8098b8', '#ab84a0', '#9aa66a'],
+  light: ['#a46b3f', '#5d837b', '#917a48', '#6f6190', '#9a5551', '#5b7857', '#8d6a40', '#5f7694', '#855f7a', '#74803f'],
+};
+
+export function polityColor(name: string, theme: Theme): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  const list = HISTORY_COLORS[theme];
+  return list[hash % list.length];
+}
+
 function hexToRgb(hex: string) {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];

@@ -1,7 +1,7 @@
 import type { Lang } from '../types';
 
 const en = {
-  title: 'Atlas',
+  title: 'Wrld/Map',
   subtitle: 'A world you can turn',
   search: 'Search a country',
   searchHint: 'Type a name, capital or code',
@@ -25,6 +25,8 @@ const en = {
   no: 'No',
   sources: 'Source',
   sourceLine: 'Natural Earth, mledoze/countries, World Bank. Retrieved December 2026.',
+  historySourceLine:
+    'Historical borders: historical-basemaps (GPL-3.0), hand-traced and schematic. Modern base: Natural Earth.',
   settings: 'Settings',
   close: 'Close',
   theme: 'Theme',
@@ -48,17 +50,21 @@ const en = {
   history: 'History',
   historyOff: 'Present day',
   timeline: 'Year',
-  approximate: 'Schematic extents, drawn as circles around each centre. Not a border survey.',
+  approximate:
+    'Hand-traced historical extents, not a border survey. Accuracy varies by region and century; verify before citing.',
   backToNow: 'Back to the present',
   historyIntro: 'Choose a year to see the world as a set of powers.',
   pickCountry: 'Choose a country on the globe, or search.',
   dataNote: 'Figures are the latest available from the World Bank and may lag by a year or two.',
   notAvailable: 'Not available',
-  polityCapital: 'Centre of power',
+  filterPolities: 'Filter polities',
+  polities: 'polities',
+  loading: 'Loading borders…',
+  noPolities: 'Nothing matches',
 };
 
 const fr: typeof en = {
-  title: 'Atlas',
+  title: 'Wrld/Map',
   subtitle: 'Un monde que l’on tourne',
   search: 'Chercher un pays',
   searchHint: 'Nom, capitale ou code',
@@ -82,6 +88,8 @@ const fr: typeof en = {
   no: 'Non',
   sources: 'Source',
   sourceLine: 'Natural Earth, mledoze/countries, Banque mondiale. Consulté en décembre 2026.',
+  historySourceLine:
+    'Frontières historiques : historical-basemaps (GPL-3.0), tracées à la main et schématiques. Fond moderne : Natural Earth.',
   settings: 'Réglages',
   close: 'Fermer',
   theme: 'Thème',
@@ -105,13 +113,17 @@ const fr: typeof en = {
   history: 'Histoire',
   historyOff: 'Époque actuelle',
   timeline: 'Année',
-  approximate: 'Étendues schématiques, tracées en cercles autour d’un centre. Pas un relevé de frontières.',
+  approximate:
+    'Étendues historiques tracées à la main, pas un relevé de frontières. La précision varie selon la région et le siècle ; à vérifier avant citation.',
   backToNow: 'Retour au présent',
   historyIntro: 'Choisissez une année pour voir le monde en puissances.',
   pickCountry: 'Choisissez un pays sur le globe ou cherchez-le.',
   dataNote: 'Chiffres les plus récents de la Banque mondiale, parfois décalés d’un an ou deux.',
   notAvailable: 'Non disponible',
-  polityCapital: 'Centre du pouvoir',
+  filterPolities: 'Filtrer les puissances',
+  polities: 'puissances',
+  loading: 'Chargement des frontières…',
+  noPolities: 'Aucun résultat',
 };
 
 export type Strings = typeof en;

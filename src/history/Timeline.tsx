@@ -1,5 +1,5 @@
 import type { Settings } from '../types';
-import { history } from '../lib/data';
+import { HISTORY_YEARS } from '../lib/history';
 import { strings } from '../lib/i18n';
 
 type Props = {
@@ -21,7 +21,7 @@ export default function Timeline({ year, settings, onYear }: Props) {
         <button className={year === null ? 'tick on' : 'tick'} onClick={() => onYear(null)}>
           {t.historyOff}
         </button>
-        {history.map((s) => (
+        {HISTORY_YEARS.map((s) => (
           <button
             key={s.year}
             className={s.year === year ? 'tick on' : 'tick'}

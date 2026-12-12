@@ -5,21 +5,24 @@ import SnapshotPanel from './history/SnapshotPanel';
 import Timeline from './history/Timeline';
 import Search from './search/Search';
 import SettingsPanel from './settings/Settings';
-import { findCountry, history, visibleBorders, visibleCountries } from './lib/data';
+import { findCountry, markers, visibleBorders, visibleCountries } from './lib/data';
+import { HISTORY_YEARS, loadHistory } from './lib/history';
 import { parseUrl, writeUrl } from './lib/url';
 import { strings } from './lib/i18n';
-import type { Settings } from './types';
+import type { HistoryFeature, Settings } from './types';
 
 export default function App() {
   const initial = useMemo(() => parseUrl(window.location.search), []);
   const [iso3, setIso3] = useState<string | null>(initial.country);
   const [year, setYear] = useState<number | null>(initial.year);
+  const [historyFeatures, setHistoryFeatures] = useState<HistoryFeature[] | null>(null);
+  const [selectedPolity, setSelectedPolity] = useState<string | null>(null);
   const [settings, setSettings] = useState<Settings>(initial.settings);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const t = strings(settings.lang);
   const country = findCountry(iso3);
-  const snapshot = year ? (history.find((s) => s.year === year) ?? null) : null;
+  const meta = year ? (HISTORY_YEARS.find((s) => s.year === year) ?? null) : null;
 
   useEffect(() => {
     writeUrl(iso3, year, settings);
@@ -29,6 +32,19 @@ export default function App() {
     document.documentElement.dataset.theme = settings.theme;
     document.documentElement.lang = settings.lang;
   }, [settings.theme, settings.lang]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setHistoryFeatures(null);
+    setSelectedPolity(null);
+    if (!year) return;
+    loadHistory(year).then((features) => {
+      if (!cancelled) setHistoryFeatures(features);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [year]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -72,19 +88,30 @@ export default function App() {
       <main className="stage">
         <WorldGlobe
           features={visibleBorders}
+          markers={markers}
           countries={visibleCountries}
           focus={country}
           selectedIso3={iso3}
-          snapshot={snapshot}
+          historyYear={meta}
+          historyFeatures={historyFeatures}
+          selectedPolity={selectedPolity}
           settings={settings}
           onSelect={(next) => {
             setYear(null);
             setIso3(next);
           }}
+          onSelectPolity={setSelectedPolity}
         />
 
-        {snapshot ? (
-          <SnapshotPanel snapshot={snapshot} settings={settings} onClose={() => setYear(null)} />
+        {meta ? (
+          <SnapshotPanel
+            meta={meta}
+            features={historyFeatures}
+            selected={selectedPolity}
+            settings={settings}
+            onClose={() => setYear(null)}
+            onSelect={(name) => setSelectedPolity((current) => (current === name ? null : name))}
+          />
         ) : country ? (
           <CountryPanel
             key={country.iso3}

@@ -20,11 +20,21 @@ export type Country = {
   display: boolean;
 };
 
+export type Geometry = { type: string; coordinates: unknown };
+
 export type BorderFeature = {
   type: 'Feature';
   properties: { iso2: string | null; iso3: string | null; name: string };
-  geometry: { type: string; coordinates: unknown };
+  geometry: Geometry;
 };
+
+export type HistoryFeature = {
+  type: 'Feature';
+  properties: { name: string; subject: string | null };
+  geometry: Geometry;
+};
+
+export type HistoryYear = { year: number; label: string };
 
 export type WB = Partial<Record<'population' | 'gdp' | 'gdpPerCapita' | 'lifeExpectancy', Obs>>;
 
@@ -41,19 +51,4 @@ export type Settings = {
   layer: Layer;
   motion: boolean;
   lang: Lang;
-};
-
-export type Polity = {
-  name: string;
-  capital: string;
-  summary: string;
-  center: [number, number];
-  radiusKm: number;
-  color: string;
-};
-
-export type Snapshot = {
-  year: number;
-  label: string;
-  polities: Polity[];
 };

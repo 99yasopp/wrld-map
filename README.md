@@ -1,52 +1,66 @@
-# Atlas
+# Wrld/Map
 
-A 3D globe you can turn, click and search. Pick a country and read its basic facts,
-World Bank economy figures, and neighbours. Four historical snapshots show the world
-as a set of powers. Everything is a static site.
+A 3D globe you can turn, click and search. Pick a country for its facts, World Bank
+figures and neighbours, or step back to 1000, 1500, 1815 and 1914 and see the world
+as real historical polygons rather than modern borders.
+
+Static site, no backend, no API calls in the browser.
 
 ## Run
 
 ```bash
 npm install
-npm run dev        # local dev server
-npm run build      # static build into dist/
-npm run preview    # serve the build
+npm run dev
+npm run build
+npm run preview
 ```
 
 ## Refresh the data
-
-Data is fetched once at build time, never in the browser:
 
 ```bash
 node scripts/fetch-data.mjs
 ```
 
-Writes `src/data/borders-110m.geo.json`, `countries.json` and
-`generated/worldbank.json`.
+Writes `src/data/borders-50m.geo.json`, `countries.json`,
+`generated/worldbank.json` and `history/<year>.geo.json`.
 
-- Borders: Natural Earth, public domain.
-- Country facts: [mledoze/countries](https://github.com/mledoze/countries) (open data, derived from REST Countries).
-- Economy: World Bank API, latest available year per country.
-- Flags: flagcdn.com.
+- **Borders**: Natural Earth 1:50m admin-0 countries, public domain. Covers 242
+  units, including Malta, Cape Verde, Andorra, Monaco, Vatican City, San Marino.
+- **Country facts**: [mledoze/countries](https://github.com/mledoze/countries).
+- **Economy**: World Bank API, latest available year per country.
+- **Flags**: flagcdn.com.
+- **Historical borders**: [aourednik/historical-basemaps](https://github.com/aourednik/historical-basemaps), GPL-3.0. See `LICENSE-history.txt`. Hand-traced, schematic, not a survey.
 
-Each country panel states its source. Figures are the latest the World Bank has and
-may lag a year or two.
+Countries with no separate polygon at 1:50m, plus every state under 1,000 km²,
+also get a clickable dot on the globe so they stay findable: Vatican, Monaco,
+San Marino, Malta, Singapore, the Caribbean and Pacific microstates, and units
+merged into a parent (French Guiana, Réunion, Gibraltar, Kosovo, and similar).
 
 ## Display policy
 
-`scripts/fetch-data.mjs` keeps every source record and marks entries that should not
-be drawn or searchable with `display: false`. Currently Israel is hidden; the source
-data still contains it, and the globe shows an empty space where its polygons were.
-This is an explicit display choice, not an edit to the underlying geography. To
-reverse it, remove the ISO3 code from `HIDDEN` in the fetch script and rerun it.
+The source data keeps every record. The fetch script marks entries that should not
+be drawn or searched with `display: false`; Israel is currently hidden, and the globe
+shows an empty space where its polygons were. Removing the code from `HIDDEN` and
+rerunning the script reverses it.
 
-Historical snapshots are schematic: coloured circles around a centre of power, not
-border surveys. They live in `src/data/history.json`.
+Palestine's capital is displayed as **Al Quds**, via an explicit override in the
+fetch script. The underlying dataset lists Ramallah; the panel source line still
+names the dataset.
 
-## Settings
+## Design notes
 
-Theme, name language (English or native), labels, choropleth layer (population,
-GDP per person, area), motion and interface language. State is mirrored in the URL,
-so any view is shareable, e.g. `?c=JPN&t=light&ly=population`.
+- Printed-atlas palette, one serif for place names, one sans for data.
+- Settings: theme, English/native names, labels, choropleth (population, GDP per
+  person, area), motion, interface language (English/French).
+- State is mirrored in the URL (`?c=JPN&t=light&ly=population&y=1914`) so any view
+  is shareable.
+- Palestine is the only country with its own material: copper-gold, raised, pulsing
+  emissive and a soft ring over Al Quds. Reduced motion turns the pulse off; the
+  effect does not exist in historical mode.
+- `Esc` closes panels, `/` focuses search.
 
-Keys: `/` focuses search, `Esc` closes the panel or settings.
+## Licences
+
+- Application code: MIT (`LICENSE`).
+- Historical geometry: GPL-3.0 (`LICENSE-history.txt`).
+- Natural Earth: public domain. World Bank: open data. mledoze/countries: open data.
