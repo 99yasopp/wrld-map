@@ -8,6 +8,7 @@ export const defaults: Settings = {
   labels: 'hover',
   layer: 'none',
   motion: true,
+  daylight: false,
   lang: 'en',
 };
 
@@ -29,6 +30,7 @@ export function parseUrl(search: string): UrlState {
       labels: pick(p.get('lb'), ['off', 'hover'] as const, defaults.labels),
       layer: pick(p.get('ly'), LAYERS, defaults.layer),
       motion: p.get('m') !== '0',
+      daylight: p.get('d') === '1',
       lang: pick<Lang>(p.get('lg'), ['en', 'fr'] as const, defaults.lang),
     },
   };
@@ -43,6 +45,7 @@ export function writeUrl(country: string | null, year: number | null, s: Setting
   if (s.labels !== defaults.labels) p.set('lb', s.labels);
   if (s.layer !== defaults.layer) p.set('ly', s.layer);
   if (!s.motion) p.set('m', '0');
+  if (s.daylight) p.set('d', '1');
   if (s.lang !== defaults.lang) p.set('lg', s.lang);
   const q = p.toString();
   window.history.replaceState(null, '', q ? `?${q}` : window.location.pathname);

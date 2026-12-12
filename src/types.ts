@@ -50,5 +50,6 @@ export type Settings = {
   labels: 'off' | 'hover';
   layer: Layer;
   motion: boolean;
+  daylight: boolean;
   lang: Lang;
 };

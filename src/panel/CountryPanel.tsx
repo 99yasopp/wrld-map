@@ -1,5 +1,6 @@
+import { useMemo } from 'react';
 import type { Country, Settings } from '../types';
-import { byIso3, displayName, wb } from '../lib/data';
+import { byIso3, displayName, visibleCountries, wb } from '../lib/data';
 import { coords, compact, full, km2 } from '../lib/format';
 import { strings } from '../lib/i18n';
 
@@ -23,6 +24,29 @@ export default function CountryPanel({ country, settings, onClose, onPick }: Pro
   const t = strings(settings.lang);
   const w = wb[country.iso3] ?? {};
   const neighbours = country.borders.map((iso3) => byIso3.get(iso3)).filter(Boolean) as Country[];
+
+  const ranks = useMemo(() => {
+    const valueOf = (c: Country, key: 'population' | 'gdp' | 'area') =>
+      key === 'area' ? c.area : (wb[c.iso3]?.[key]?.value ?? null);
+    const rank = (key: 'population' | 'gdp' | 'area') => {
+      const value = valueOf(country, key);
+      if (value == null) return null;
+      const list = visibleCountries
+        .map((c) => valueOf(c, key))
+        .filter((n): n is number => n != null)
+        .sort((a, b) => b - a);
+      const i = list.indexOf(value);
+      return i === -1 ? null : { rank: i + 1, total: list.length };
+    };
+    return { population: rank('population'), gdp: rank('gdp'), area: rank('area') };
+  }, [country]);
+
+  const rank = (r: { rank: number; total: number } | null) =>
+    r ? (
+      <span className="rank" title={t.worldRank}>
+        #{r.rank}/{r.total}
+      </span>
+    ) : null;
 
   return (
     <aside className="panel" aria-label={displayName(country, settings.names)}>
@@ -48,13 +72,14 @@ export default function CountryPanel({ country, settings, onClose, onPick }: Pro
                 <>
                   {full(w.population.value)}
                   <span className="year">{w.population.year}</span>
+                  {rank(ranks.population)}
                 </>
               ) : (
                 '—'
               )
             }
           />
-          <Row label={t.area} value={km2(country.area)} />
+          <Row label={t.area} value={<>{km2(country.area)}{rank(ranks.area)}</>} />
           <Row label={t.region} value={[country.region, country.subregion].filter(Boolean).join(' · ')} />
           <Row label={t.languages} value={country.languages.join(', ') || '—'} />
           <Row
@@ -71,7 +96,7 @@ export default function CountryPanel({ country, settings, onClose, onPick }: Pro
         <dl>
           <Row
             label={t.gdp}
-            value={w.gdp ? <>${compact(w.gdp.value)}<span className="year">{w.gdp.year}</span></> : '—'}
+            value={w.gdp ? <>{`$${compact(w.gdp.value)}`}<span className="year">{w.gdp.year}</span>{rank(ranks.gdp)}</> : '—'}
           />
           <Row
             label={t.gdpPerCapita}

@@ -87,6 +87,12 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const surprise = () => {
+    if (!visibleCountries.length) return;
+    setYear(null);
+    setIso3(visibleCountries[Math.floor(Math.random() * visibleCountries.length)].iso3);
+  };
+
   return (
     <div className="app">
       <header className="top">
@@ -149,7 +155,14 @@ export default function App() {
           />
         ) : (
           <p className="hint">
-            {loadError ? t.loadError : features === null ? t.loading : year ? t.historyIntro : t.pickCountry}
+            <span>
+              {loadError ? t.loadError : features === null ? t.loading : year ? t.historyIntro : t.pickCountry}
+            </span>
+            {!loadError && features !== null && !year && (
+              <button type="button" className="hint-action" onClick={surprise}>
+                {t.surprise}
+              </button>
+            )}
           </p>
         )}
 

@@ -1,7 +1,10 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   geoBounds,
+  geoCircle,
+  geoDistance,
   geoGraticule10,
+  geoInterpolate,
   geoNaturalEarth1,
   geoPath,
   type GeoPermissibleObjects,
@@ -9,6 +12,7 @@ import {
 } from 'd3-geo';
 import type { BorderFeature, Country, HistoryFeature, HistoryYear, Settings } from '../types';
 import { byIso3, displayName, wb } from '../lib/data';
+import { coords as formatCoords } from '../lib/format';
 import { strings } from '../lib/i18n';
 import { polityColor, scaleColor, scaleEnds } from './colors';
 
@@ -16,6 +20,18 @@ const VIEW_W = 1000;
 const VIEW_H = 520;
 const MIN_W = 8;
 const WORLD = { x: 0, y: 0, w: VIEW_W, h: VIEW_H };
+const EARTH_KM = 6371;
+
+type GeoPoint = [number, number];
+
+// Where the sun is overhead right now. Declination is a close approximation (±1°);
+// the shadow only needs to look right, not to serve as an ephemeris.
+const subsolar = (date: Date): { lat: number; lng: number } => {
+  const day = (date.getTime() - Date.UTC(date.getUTCFullYear(), 0, 0)) / 86400000;
+  const lat = -23.44 * Math.cos((2 * Math.PI * (day + 10)) / 365.24);
+  const hours = date.getUTCHours() + date.getUTCMinutes() / 60 + date.getUTCSeconds() / 3600;
+  return { lat, lng: -15 * (hours - 12) };
+};
 
 type View = { x: number; y: number; w: number; h: number };
 type Shape = { key: string; iso3: string | null; name: string; d: string };
@@ -288,9 +304,15 @@ export default function WorldMap({
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
+  const coordRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>(WORLD);
   const viewRef = useRef(view);
   const [hovered, setHovered] = useState<string | null>(null);
+  const [size, setSize] = useState({ w: VIEW_W, h: VIEW_H });
+  const [measuring, setMeasuring] = useState(false);
+  const measuringRef = useRef(false);
+  const [measure, setMeasure] = useState<{ a: GeoPoint; b: GeoPoint | null } | null>(null);
+  const [now, setNow] = useState(() => new Date());
   const rafId = useRef(0);
   const t = strings(settings.lang);
 
@@ -312,6 +334,76 @@ export default function WorldMap({
   const path = useMemo(() => geoPath(projection), [projection]);
   const graticule = useMemo(() => path(geoGraticule10() as unknown as GeoPermissibleObjects) ?? '', [path]);
   const ends = useMemo(() => scaleEnds(settings.theme), [settings.theme]);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    const track = () => setSize({ w: host.clientWidth, h: host.clientHeight });
+    track();
+    const observer = new ResizeObserver(track);
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!settings.daylight) return;
+    const id = setInterval(() => setNow(new Date()), 60000);
+    return () => clearInterval(id);
+  }, [settings.daylight]);
+
+  const night = useMemo(() => {
+    if (!settings.daylight || historyYear) return null;
+    const { lat, lng } = subsolar(now);
+    const anti = ((lng + 540) % 360) - 180;
+    return path(geoCircle().center([anti, -lat]).radius(90)() as unknown as GeoPermissibleObjects) ?? '';
+  }, [settings.daylight, historyYear, now, path]);
+
+  const measurement = useMemo(() => {
+    if (!measure) return null;
+    const aPx = projection(measure.a);
+    if (!aPx) return null;
+    if (!measure.b) return { aPx, bPx: null, d: null, label: null, cx: aPx[0], cy: aPx[1] };
+    const bPx = projection(measure.b);
+    const interpolate = geoInterpolate(measure.a, measure.b);
+    const line = { type: 'LineString' as const, coordinates: Array.from({ length: 65 }, (_, i) => interpolate(i / 64)) };
+    const mid = projection(interpolate(0.5));
+    const km = geoDistance(measure.a, measure.b) * EARTH_KM;
+    const formatNumber = new Intl.NumberFormat(settings.lang === 'fr' ? 'fr' : 'en', { maximumFractionDigits: 0 });
+    return {
+      aPx,
+      bPx,
+      d: path(line as unknown as GeoPermissibleObjects) ?? '',
+      label: `${formatNumber.format(km)} km`,
+      cx: mid?.[0] ?? aPx[0],
+      cy: mid?.[1] ?? aPx[1],
+    };
+  }, [measure, projection, path, settings.lang]);
+
+  const scaleBar = useMemo(() => {
+    if (!projection.invert) return null;
+    const scale = Math.min(size.w / view.w, size.h / view.h);
+    if (!scale || !Number.isFinite(scale)) return null;
+    const px = 88;
+    const a = projection.invert([view.x + view.w / 2, view.y + view.h / 2]);
+    const b = projection.invert([view.x + view.w / 2 + px / scale, view.y + view.h / 2]);
+    if (!a || !b) return null;
+    const perPx = (geoDistance(a, b) * EARTH_KM) / px;
+    if (!Number.isFinite(perPx) || perPx <= 0) return null;
+    let pick = 1;
+    for (const n of [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000]) {
+      if (n / perPx <= 90) pick = n;
+    }
+    const formatNumber = new Intl.NumberFormat(settings.lang === 'fr' ? 'fr' : 'en', { maximumFractionDigits: 0 });
+    return { width: pick / perPx, label: `${formatNumber.format(pick)} km` };
+  }, [size, view, projection, settings.lang]);
+
+  const measureLabel = useMemo(() => {
+    if (!measurement?.label) return null;
+    const scale = Math.min(size.w / view.w, size.h / view.h);
+    const offsetX = (size.w - view.w * scale) / 2;
+    const offsetY = (size.h - view.h * scale) / 2;
+    return { x: offsetX + (measurement.cx - view.x) * scale, y: offsetY + (measurement.cy - view.y) * scale };
+  }, [measurement, size, view]);
 
   const countryShapes = useMemo<Shape[]>(
     () =>
@@ -598,12 +690,74 @@ export default function WorldMap({
     };
   }, [beginGesture]);
 
-  const zoomCenter = (factor: number) => {
+  const zoomCenter = useCallback(
+    (factor: number) => {
+      const host = hostRef.current;
+      if (!host) return;
+      const rect = host.getBoundingClientRect();
+      zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, factor);
+    },
+    [zoomAt],
+  );
+
+  const toggleMeasure = () => {
+    const next = !measuringRef.current;
+    measuringRef.current = next;
+    setMeasuring(next);
+    setMeasure(null);
+  };
+
+  const addMeasurePoint = (clientX: number, clientY: number) => {
     const host = hostRef.current;
     if (!host) return;
-    const rect = host.getBoundingClientRect();
-    zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, factor);
+    const v = viewRef.current;
+    const p = viewPoint(clientX, clientY, host.getBoundingClientRect(), v);
+    if (p.x < v.x || p.x > v.x + v.w || p.y < v.y || p.y > v.y + v.h) return;
+    const geo = projection.invert?.([p.x, p.y]);
+    if (!geo || !Number.isFinite(geo[0]) || Math.abs(geo[1]) > 85) return;
+    setMeasure((m) => (m && !m.b ? { ...m, b: geo as GeoPoint } : { a: geo as GeoPoint, b: null }));
   };
+
+  const showCoords = (e: { clientX: number; clientY: number }) => {
+    const el = coordRef.current;
+    const host = hostRef.current;
+    if (!el || !host || !projection.invert) return;
+    const v = viewRef.current;
+    const p = viewPoint(e.clientX, e.clientY, host.getBoundingClientRect(), v);
+    if (p.x < v.x || p.x > v.x + v.w || p.y < v.y || p.y > v.y + v.h) {
+      el.textContent = '';
+      return;
+    }
+    const geo = projection.invert([p.x, p.y]);
+    el.textContent = geo && Math.abs(geo[1]) <= 85 ? formatCoords([geo[1], geo[0]]) : '';
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      if (e.key === 'Escape') {
+        measuringRef.current = false;
+        setMeasuring(false);
+        setMeasure(null);
+        return;
+      }
+      if (e.key.startsWith('Arrow')) {
+        e.preventDefault();
+        const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+        const dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+        setView((v) => clampView({ ...v, x: v.x + dx * v.w * 0.15, y: v.y + dy * v.h * 0.15 }));
+      } else if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        zoomCenter(1 / 1.4);
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        zoomCenter(1.4);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [zoomCenter]);
 
   const onBackgroundClick = (e: React.MouseEvent) => {
     if (moved.current > 6) return;
@@ -620,7 +774,18 @@ export default function WorldMap({
         preserveAspectRatio="xMidYMid meet"
         onPointerDown={onPointerDown}
         onPointerMove={(e) => {
-          if (e.pointerType !== 'touch') moveTip(e);
+          if (e.pointerType !== 'touch') {
+            moveTip(e);
+            showCoords(e);
+          }
+        }}
+        onPointerLeave={() => {
+          if (coordRef.current) coordRef.current.textContent = '';
+        }}
+        onClickCapture={(e) => {
+          if (!measuringRef.current || moved.current > 6) return;
+          e.stopPropagation();
+          addMeasurePoint(e.clientX, e.clientY);
         }}
         onClick={onBackgroundClick}
       >
@@ -678,6 +843,8 @@ export default function WorldMap({
           />
         )}
 
+        {night && <path className="night" d={night} pointerEvents="none" />}
+
         {!historyYear && (
           <MarkersLayer
             points={markerPoints}
@@ -689,7 +856,22 @@ export default function WorldMap({
             onLeave={handleLeave}
           />
         )}
+
+        {measurement && (
+          <g className="measure" pointerEvents="none">
+            {measurement.d && <path className="measure-arc" d={measurement.d} />}
+            {[measurement.aPx, measurement.bPx].map((p, i) =>
+              p ? <circle key={i} className="measure-dot" cx={p[0]} cy={p[1]} r={(3.2 * view.w) / VIEW_W} /> : null,
+            )}
+          </g>
+        )}
       </svg>
+
+      {measurement?.label && measureLabel && (
+        <div className="measure-label" style={{ left: measureLabel.x, top: measureLabel.y }}>
+          {measurement.label}
+        </div>
+      )}
 
       <div ref={tipRef} className="map-tip" hidden={!tip || settings.labels === 'off'}>
         {tip && (
@@ -700,7 +882,31 @@ export default function WorldMap({
         )}
       </div>
 
+      {measuring && <div className="measure-hint">{t.measureHint}</div>}
+
+      <div className="map-overlays">
+        <div ref={coordRef} className="coords" />
+        {scaleBar && (
+          <div className="scale" aria-hidden="true">
+            <span style={{ width: `${scaleBar.width}px` }} />
+            <em>{scaleBar.label}</em>
+          </div>
+        )}
+      </div>
+
       <div className="map-controls">
+        <button
+          className={measuring ? 'on' : undefined}
+          onClick={toggleMeasure}
+          aria-label={t.measure}
+          aria-pressed={measuring}
+          title={t.measure}
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <rect x="2.5" y="8.5" width="19" height="7" rx="1.5" />
+            <path d="M7 8.5v3M11 8.5v4M15 8.5v3M19 8.5v4" />
+          </svg>
+        </button>
         <button onClick={() => zoomCenter(1 / 1.7)} aria-label={t.zoomIn}>
           +
         </button>

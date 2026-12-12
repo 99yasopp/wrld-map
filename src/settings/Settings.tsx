@@ -63,6 +63,14 @@ export default function Settings({ settings, onChange, onClose }: Props) {
       </label>
 
       <label>
+        {t.daylight}
+        <select value={settings.daylight ? 'on' : 'off'} onChange={(e) => set('daylight', e.target.value === 'on')}>
+          <option value="on">{t.daylightOn}</option>
+          <option value="off">{t.daylightOff}</option>
+        </select>
+      </label>
+
+      <label>
         {t.motion}
         <select value={settings.motion ? 'on' : 'off'} onChange={(e) => set('motion', e.target.value === 'on')}>
           <option value="on">{t.motionOn}</option>

@@ -56,14 +56,21 @@ names the dataset.
 - Printed-atlas palette, one serif for place names, one sans for data.
 - SVG + `d3-geo` (Natural Earth projection); drag, wheel, pinch and +/−/reset
   controls; no WebGL, so it runs on a phone without a 3D engine.
+- **Measure**: the ruler button turns map clicks into a great-circle distance in km.
+- **Day and night**: an optional live shadow drawn from the current sun position,
+  refreshed every minute and hidden in historical mode.
+- **History autoplay**: the play button walks 1000 → 1500 → 1815 → 1914 and stops
+  when you pick a year or close the panel.
+- **Ranks**: population, area and GDP show where a country stands among those with data.
+- A scale bar and cursor coordinates follow the zoom; arrow keys pan and `+/−` zoom.
 - Settings: theme, English/native names, labels, choropleth (population, GDP per
-  person, area), motion, interface language (English/French).
-- State is mirrored in the URL (`?c=JPN&t=light&ly=population&y=1914`) so any view
+  person, area), motion, day and night, interface language (English/French).
+- State is mirrored in the URL (`?c=JPN&t=light&ly=population&y=1914&d=1`) so any view
   is shareable.
 - Palestine is the only country with its own treatment: copper-gold gradient and a
   soft pulsing halo. Reduced motion turns the pulse off; the effect does not exist
   in historical mode.
-- `Esc` closes panels, `/` focuses search.
+- `Esc` closes panels and clears the measuring tool, `/` focuses search.
 
 ## Licences
 
